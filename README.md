@@ -2,9 +2,21 @@
 
 Measures which request changes break prompt-cache prefix matching, and audits production logs offline using metadata only.
 
-## 1. Audit Your Production Logs (Offline & Metadata-Only)
+## 1. Per-Section Trace Audit (`audit_trace.py` — Zero-Egress)
 
-Run `extract_metadata.py` inside your own network. It makes **zero network calls** and strips all prompts, completions, API keys, and PII—exporting only token counts, hour-bucketed timestamps, and locally salted hashes.
+Run `audit_trace.py` locally on your OpenAI or Anthropic JSONL request logs to pinpoint whether prefix caching is breaking in your system prompt, tool definitions, or message history. It uses only the Python standard library, makes **zero network calls**, and never records prompt text, completions, API keys, or PII.
+
+```bash
+python audit_trace.py your_logs.jsonl -o cache_audit.csv
+```
+
+**Exports (`cache_audit.csv`):**
+- Token counts (`prompt_tokens`, `cached_tokens`, `cache_write_tokens`) and `model`
+- Per-run salted 16-char HMAC-SHA256 hashes: `system_hash`, `tools_hash`, and `messages_prefix_hash`
+
+## 2. Aggregate Log Receipt (`extract_metadata.py` — Offline & Metadata-Only)
+
+Run `extract_metadata.py` inside your own network to summarize aggregate cache hit rates and prefix drift across logs with zero network calls.
 
 ```bash
 python extract_metadata.py logs.jsonl -o metadata.csv
@@ -30,7 +42,7 @@ python extract_metadata.py logs.jsonl -o metadata.csv
 python extract_metadata.py --before old_logs.jsonl --after new_logs.jsonl
 ```
 
-## 2. Synthetic Prefix Benchmark
+## 3. Synthetic Prefix Benchmark
 
 ```bash
 pip install anthropic openai
